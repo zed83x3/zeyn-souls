@@ -3,8 +3,7 @@ name: Build Zeyn Souls
 
 on:
   push:
-    branches: [main]
- ispatch:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,21 +28,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
 
-      - name: Verify version configuration
-        run: |
-          test -f "versions/${{ matrix.mc }}.properties"
-          echo "Found configuration for Minecraft ${{ matrix.mc }}"
+      - name: Compile mod
+        run: gradle build -PmcVersion=${{ matrix.mc }} --no-daemon --stacktrace
 
-      - name: Build mod
+      - name: Prepare server EULA
         run: |
-          gradle build -PmcVersion=${{ matrix.mc }} --no-daemon --stacktrace
+          mkdir -p "run/${{ matrix.mc }}"
+          printf 'eula=true\n' > "run/${{ matrix.mc }}/eula.txt"
+
+      - name: Start server and run self-test
+        env:
+          ZEYN_SMOKETEST: '1'
+        run: |
+          set -eu
+          timeout --signal=TERM --kill-after=30s 900s \
+            gradle runServer -PmcVersion=${{ matrix.mc }} --no-daemon --stacktrace
+          grep -F 'ZEYN SELFTEST PASSED' "run/${{ matrix.mc }}/logs/latest.log"
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
@@ -52,3 +58,12 @@ jobs:
           path: build/${{ matrix.mc }}/libs/Zeyn-Souls-${{ matrix.mc }}.jar
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zeyn-Souls-${{ matrix.mc }}-logs
+          path: run/${{ matrix.mc }}/logs/latest.log
+          if-no-files-found: ignore
+          retention-days: 7
