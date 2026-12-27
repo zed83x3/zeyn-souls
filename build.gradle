@@ -1,0 +1,53 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+// Pick the target with -PmcVersion=26.2 | 26.3 | 26.4 | 26.4.1
+def mc = providers.gradleProperty('mcVersion').getOrElse('26.3')
+def target = new Properties()
+file("versions/${mc}.properties").withInputStream { target.load(it) }
+
+version = "${mod_version}+${mc}"
+group = 'dev.zeyn'
+
+// Plugin repositories in settings.gradle do not resolve project dependencies.
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+layout.buildDirectory = file("build/${mc}")
+
+// Keep the dedicated-server smoke test isolated per target version.
+loom {
+    runs {
+        server {
+            server()
+            runDir = "run/${mc}"
+        }
+    }
+}
+
+sourceSets.main.java.srcDir "src/${target.compat}/java"
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    def values = [version: project.version, minecraft_version: mc, min_loader: target.min_loader]
+    inputs.properties values
+    filesMatching('fabric.mod.json') { expand values }
+}
+
+tasks.named('jar') {
+    archiveFileName = "Zeyn-Souls-${mc}.jar"
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "zeynsouls",
+  "version": "${version}",
+  "name": "Zeyn Souls",
+  "description": "Earn Souls from mobs and spend them in the Soul Shop.",
+  "license": "All-Rights-Reserved",
+  "icon": "assets/zeynsouls/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.zeyn.souls.ZeynSouls"],
+    "client": ["dev.zeyn.souls.client.ZeynSoulsClient"]
+  },
+  "mixins": ["zeynsouls.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${min_loader}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
