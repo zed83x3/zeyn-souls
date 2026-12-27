@@ -1,3 +1,4 @@
+
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
@@ -10,14 +11,13 @@ file("versions/${mc}.properties").withInputStream { target.load(it) }
 version = "${mod_version}+${mc}"
 group = 'dev.zeyn'
 
-// Plugin repositories in settings.gradle do not resolve project dependencies.
 repositories {
     maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
     mavenCentral()
 }
+
 layout.buildDirectory = file("build/${mc}")
 
-// Keep the dedicated-server smoke test isolated per target version.
 loom {
     runs {
         server {
@@ -31,8 +31,8 @@ sourceSets.main.java.srcDir "src/${target.compat}/java"
 
 dependencies {
     minecraft "com.mojang:minecraft:${mc}"
-    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api_version}"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
